@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>FBX Capoeira</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+</head>
+
+<body>
+<div id="info">
+    FBXLoader - Capoeira Model
+</div>
+
+<script type="importmap">
+{
+    "imports": {
+        "three": "../build/three.module.js",
+        "three/addons/": "./jsm/"
+    }
+}
+</script>
+
+<script type="module">
+
+import * as THREE from 'three';
+import Stats from 'three/addons/libs/stats.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+
+let camera, scene, renderer, stats, object;
+let mixer;
+const clock = new THREE.Clock();
+
+init();
+
+function init() {
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+
+    camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 1, 2000);
+    camera.position.set(100, 200, 300);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xa0a0a0);
+
+    // ✅ LUZ SUPERIOR (clave para brillo)
+    const topLight = new THREE.DirectionalLight(0xffffff, 3);
+    topLight.position.set(0, 300, 0);
+    scene.add(topLight);
+
+    // Luces extra para reflejo
+    const light1 = new THREE.DirectionalLight(0xffffff, 2);
+    light1.position.set(100, 200, 100);
+    scene.add(light1);
+
+    const light2 = new THREE.DirectionalLight(0xffffff, 2);
+    light2.position.set(-100, 200, -100);
+    scene.add(light2);
+
+    // Piso
+    const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2000,2000),
+        new THREE.MeshPhongMaterial({color:0x999999})
+    );
+    mesh.rotation.x = -Math.PI/2;
+    scene.add(mesh);
+
+    // Loader FBX
+    const loader = new FBXLoader();
+    loader.load('models/fbx/Capoeira.fbx', function (group) {
+
+        object = group;
+
+        // ✅ MATERIAL METÁLICO (SIN TEXTURA)
+        object.traverse(function (child) {
+
+            if (child.isMesh) {
+
+                child.material = new THREE.MeshPhongMaterial({
+                    color: 0x888888,      // gris metálico
+                    shininess: 300,       // MUCHO brillo
+                    specular: 0xffffff    // reflejo fuerte
+                });
+
+            }
+
+        });
+
+        object.scale.set(1, 1 ,1);
+
+        // Animación
+        if (object.animations.length > 0) {
+            mixer = new THREE.AnimationMixer(object);
+            const action = mixer.clipAction(object.animations[0]);
+            action.play();
+        }
+
+        scene.add(object);
+    });
+
+    renderer = new THREE.WebGLRenderer({antialias:true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setAnimationLoop(animate);
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0,100,0);
+    controls.update();
+
+    stats = new Stats();
+    container.appendChild(stats.dom);
+
+    window.addEventListener('resize', onWindowResize);
+}
+
+function onWindowResize() {
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function animate() {
+
+    const delta = clock.getDelta();
+
+    if (mixer) mixer.update(delta);
+
+    renderer.render(scene, camera);
+    stats.update();
+}
+
+</script>
+
+</body>
+</html>
